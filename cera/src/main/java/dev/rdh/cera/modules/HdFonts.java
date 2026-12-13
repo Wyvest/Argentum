@@ -29,6 +29,13 @@ public final class HdFonts {
 
         batcher.readWidths(fontLocation, characterWidths, 16, false);
 
+        // an HD font is wider than vanilla's, so the space has to grow with it or words run together, and bold draws one sheet texel over
+        // OptiFine derives both from the sheet scale, and width.32 and offsetBold override them
+        float sheetScale = batcher.sheetWidth() / 128.0F;
+        int cellWidth = batcher.sheetWidth() / 16;
+        batcher.setCharWidth(' ', ((int) ((cellWidth <= 8 ? 2.0F : 1.5F) * sheetScale) + 1) / sheetScale + 1.0F);
+        batcher.setBoldOffset(1.0F / Math.clamp(sheetScale, 1.0F, 2.0F));
+
         String path = fontLocation.getPath();
         if (!path.endsWith(".png")) return false;
 
@@ -45,11 +52,8 @@ public final class HdFonts {
             return false;
         }
 
-        // an HD font is wider than vanilla's, so the space has to grow with it or words run together
-        // MCPatcher derives it from the average glyph width, but width.32 overrides that
-        if (props.get("width.32") == null) {
-            batcher.setCharWidth(' ', averageWidth(batcher) / 2.0F);
-        }
+        float boldOffset = props.getFloat("offsetBold", -1.0F).orElse(-1.0F);
+        if (boldOffset >= 0.0F) batcher.setBoldOffset(boldOffset);
 
         int overrides = 0;
         for (String key : props.properties().stringPropertyNames()) {
@@ -77,15 +81,6 @@ public final class HdFonts {
         batcher.clearCaches();
         Cera.LOGGER.info("[HdFonts] {}: {} width overrides", location, overrides);
         return props.getBoolean("blend", false).orElse(false);
-    }
-
-    private static float averageWidth(TextBatcher batcher) {
-        float total = 0.0F;
-        int count = 0;
-        for (char c = 'A'; c <= 'Z'; c++) { total += batcher.getCharWidth(c); count++; }
-        for (char c = 'a'; c <= 'z'; c++) { total += batcher.getCharWidth(c); count++; }
-        for (char c = '0'; c <= '9'; c++) { total += batcher.getCharWidth(c); count++; }
-        return count == 0 ? 0.0F : total / count;
     }
 
     private HdFonts() {

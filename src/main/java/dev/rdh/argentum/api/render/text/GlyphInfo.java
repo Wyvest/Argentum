@@ -11,8 +11,13 @@ package dev.rdh.argentum.api.render.text;
  * @param texelsPerUnit bitmap texels per font unit, or 0 if the glyph has no bitmap
  * @param imageWidth    bitmap width in texels, or 0 if the glyph has no bitmap
  * @param imageHeight   bitmap height in texels, or 0 if the glyph has no bitmap
+ * @param shadowPull    distance the shadow pass is moved back toward the glyph, on both axes
  */
 public record GlyphInfo(
         float advance, float boldShift, float top, float width, float height,
-        float texelsPerUnit, int imageWidth, int imageHeight) {
+        float texelsPerUnit, int imageWidth, int imageHeight, float shadowPull) {
+    public GlyphInfo(float advance, float boldShift, float top, float width, float height,
+            float texelsPerUnit, int imageWidth, int imageHeight) {
+        this(advance, boldShift, top, width, height, texelsPerUnit, imageWidth, imageHeight, boldShift < 1.0F ? boldShift : 0.0F);
+    }
 }

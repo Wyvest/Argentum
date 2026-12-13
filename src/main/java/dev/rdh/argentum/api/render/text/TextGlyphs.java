@@ -13,7 +13,8 @@ public final class TextGlyphs {
     /** {@return the metrics of {@code codepoint}, or {@code null} if the font has no glyph for it} */
     public static @Nullable GlyphInfo glyph(TextRenderer renderer, int codepoint) {
         boolean unicode = renderer.getUnicode();
-        return renderer.argentum$getBatcher().fonts().glyph(codepoint, unicode).info(unicode);
+        var fonts = renderer.argentum$getBatcher().fonts();
+        return fonts.glyph(codepoint, unicode).info(unicode, fonts.boldOffset());
     }
 
     /**

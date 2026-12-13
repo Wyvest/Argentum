@@ -64,8 +64,12 @@ public final class Glyph {
         return bold && this.advance > 0.0F ? this.advance + 1.0F : this.advance;
     }
 
-    public float boldOffset(boolean unicode) {
-        return unicode || this.unicodePage ? 0.5F : 1.0F;
+    public float boldOffset(boolean unicode, float sheetBoldOffset) {
+        return unicode || this.unicodePage ? 0.5F : sheetBoldOffset;
+    }
+
+    public float shadowPull(boolean unicode) {
+        return unicode || this.unicodePage ? 0.5F : 0.0F;
     }
 
     public float topSlant(boolean italic) {
@@ -91,25 +95,26 @@ public final class Glyph {
                 (this.srcY + (this.height - 0.01F) * this.oversample) * scale};
     }
 
-    public @Nullable GlyphInfo info(boolean unicode) {
+    public @Nullable GlyphInfo info(boolean unicode, float sheetBoldOffset) {
         if (this == EMPTY) return null;
         if (unicode) {
-            if (this.unicodeInfo == null) this.unicodeInfo = this.computeInfo(true);
+            if (this.unicodeInfo == null) this.unicodeInfo = this.computeInfo(true, sheetBoldOffset);
             return this.unicodeInfo;
         }
-        if (this.info == null) this.info = this.computeInfo(false);
+        if (this.info == null) this.info = this.computeInfo(false, sheetBoldOffset);
         return this.info;
     }
 
-    private GlyphInfo computeInfo(boolean unicode) {
-        float boldShift = this.boldOffset(unicode);
+    private GlyphInfo computeInfo(boolean unicode, float sheetBoldOffset) {
+        float boldShift = this.boldOffset(unicode, sheetBoldOffset);
+        float shadowPull = this.shadowPull(unicode);
         if (this.sheet == null || !this.sheet.load()) {
-            return new GlyphInfo(this.advance, boldShift, this.top, this.width, this.height, 0.0F, 0, 0);
+            return new GlyphInfo(this.advance, boldShift, this.top, this.width, this.height, 0.0F, 0, 0, shadowPull);
         }
 
         int scale = this.sheet.scale;
         return new GlyphInfo(this.advance, boldShift, this.top, this.width, this.height, this.oversample * scale,
-                this.srcWidth * scale, this.srcHeight * scale);
+                this.srcWidth * scale, this.srcHeight * scale, shadowPull);
     }
 
     public boolean copyPixels(int[] dst) {

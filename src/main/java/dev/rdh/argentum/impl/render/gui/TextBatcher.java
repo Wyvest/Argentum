@@ -94,6 +94,7 @@ public final class TextBatcher {
     private int generation;
     private int endColor;
     private ByteBuffer uploadBuffer;
+    private int sheetWidth = 128;
 
     public void readWidths(Identifier fontLocation, int[] characterWidths) {
         this.readWidths(fontLocation, characterWidths, 0, true);
@@ -108,11 +109,13 @@ public final class TextBatcher {
         } catch (IOException e) {
             Argentum.LOGGER.warn("Could not read font {} for glyph widths", fontLocation, e);
             for (int i = 0; i < this.widths.length; i++) this.widths[i] = characterWidths[i];
+            this.sheetWidth = 128;
             return;
         }
 
         int imageWidth = image.getWidth();
         int imageHeight = image.getHeight();
+        this.sheetWidth = imageWidth;
         int[] pixels = new int[imageWidth * imageHeight];
         image.getRGB(0, 0, imageWidth, imageHeight, pixels, 0, imageWidth);
 
@@ -147,6 +150,15 @@ public final class TextBatcher {
         for (int i = 0; i < characterWidths.length; i++) {
             characterWidths[i] = Math.round(this.widths[i]);
         }
+        this.clearCaches();
+    }
+
+    public int sheetWidth() {
+        return this.sheetWidth;
+    }
+
+    public void setBoldOffset(float boldOffset) {
+        this.fonts.setBoldOffset(boldOffset);
         this.clearCaches();
     }
 
@@ -316,8 +328,8 @@ public final class TextBatcher {
             boolean bold = (style & BOLD) != 0;
             float advance = glyph.advance(bold);
             if (glyph.visible()) {
-                float shift = glyph.boldOffset(unicode);
-                float pull = shadow && shift < 1.0F ? shift : 0.0F;
+                float shift = glyph.boldOffset(unicode, this.fonts.boldOffset());
+                float pull = shadow ? glyph.shadowPull(unicode) : 0.0F;
                 boolean italic = (style & ITALIC) != 0;
                 this.glyph(glyph, pen - pull, y - pull, italic, textureManager);
                 if (bold) this.glyph(glyph, pen + shift - pull, y - pull, italic, textureManager);

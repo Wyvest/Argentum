@@ -45,6 +45,7 @@ public final class FontSet {
     private GlyphAtlas atlas;
     private List<IntFunction<Glyph>> providers;
     private boolean unicode;
+    private float boldOffset = 1.0F;
 
     public FontSet(float[] widths) {
         this.widths = widths;
@@ -52,6 +53,15 @@ public final class FontSet {
 
     public void setSheet(Identifier sheet) {
         this.sheet = sheet;
+        this.boldOffset = 1.0F;
+    }
+
+    public float boldOffset() {
+        return this.boldOffset;
+    }
+
+    public void setBoldOffset(float boldOffset) {
+        this.boldOffset = boldOffset;
     }
 
     public Glyph glyph(int codepoint, boolean unicode) {

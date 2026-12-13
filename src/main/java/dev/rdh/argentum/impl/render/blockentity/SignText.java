@@ -120,7 +120,7 @@ public record SignText(Text[] lines, String font, BakedBlockEntities.Region regi
                 boolean italic = (style & TextBatcher.ITALIC) != 0;
                 if (glyph.visible()) {
                     if (!this.glyph(glyph, italic, x, y, color)) return false;
-                    if (bold) this.glyph(glyph, italic, x + glyph.boldOffset(this.unicode), y, color);
+                    if (bold) this.glyph(glyph, italic, x + glyph.boldOffset(this.unicode, this.fonts.boldOffset()), y, color);
                 }
                 float advance = glyph.advance(bold);
                 if ((style & TextBatcher.STRIKETHROUGH) != 0) this.decoration(x, y + 3.0F, x + advance, y + 4.0F, color);
