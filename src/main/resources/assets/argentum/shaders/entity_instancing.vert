@@ -38,6 +38,7 @@ out float vFogDistance;
 #endif
 out vec4 vTint;
 out vec4 vOverlay;
+invariant gl_Position;
 
 vec2 glintCoord(vec2 texCoord, float layer) {
     float angle = radians(30.0 - layer * 60.0);
