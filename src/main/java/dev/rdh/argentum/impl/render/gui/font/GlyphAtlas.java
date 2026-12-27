@@ -14,6 +14,8 @@ import java.util.List;
 final class GlyphAtlas {
     static final int SIZE = 512;
     static final float WHITE = 0.5F / SIZE;
+    // half of the 0.01 inset: keeps pixels that land exactly on a texel edge from rounding into the texel next to it
+    private static final float UV_BIAS = 0.005F;
 
     private final String name;
     private final List<Page> pages = new ObjectArrayList<>(1);
@@ -40,10 +42,12 @@ final class GlyphAtlas {
         Page page = this.place(texels, width, height);
 
         glyph.page = page.id;
-        glyph.u0 = this.x / (float) SIZE;
-        glyph.v0 = this.y / (float) SIZE;
-        glyph.u1 = (this.x + (glyph.width - 0.01F) * glyph.oversample * scale) / SIZE;
-        glyph.v1 = (this.y + (glyph.height - 0.01F) * glyph.oversample * scale) / SIZE;
+        float unit = glyph.oversample * scale;
+        float bias = UV_BIAS * unit;
+        glyph.u0 = (this.x + bias) / SIZE;
+        glyph.v0 = (this.y + bias) / SIZE;
+        glyph.u1 = (this.x + (glyph.width - 0.01F) * unit + bias) / SIZE;
+        glyph.v1 = (this.y + (glyph.height - 0.01F) * unit + bias) / SIZE;
 
         this.advance(width, height);
     }
@@ -81,8 +85,9 @@ final class GlyphAtlas {
             }
         }
         Page page = this.place(texels, width, height);
-        Glyph.Shadowed shadowed = new Glyph.Shadowed(page.id, this.x / (float) SIZE, this.y / (float) SIZE,
-                (this.x + (glyph.width + 1.0F - 0.01F) * unit) / SIZE, (this.y + (glyph.height + 1.0F - 0.01F) * unit) / SIZE);
+        float bias = UV_BIAS * unit;
+        Glyph.Shadowed shadowed = new Glyph.Shadowed(page.id, (this.x + bias) / SIZE, (this.y + bias) / SIZE,
+                (this.x + (glyph.width + 1.0F - 0.01F) * unit + bias) / SIZE, (this.y + (glyph.height + 1.0F - 0.01F) * unit + bias) / SIZE);
         this.advance(width, height);
         return shadowed;
     }
