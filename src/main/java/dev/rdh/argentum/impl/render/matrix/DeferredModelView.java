@@ -21,6 +21,8 @@ public final class DeferredModelView {
     private boolean underflowed;
     private int depth;
     private int loadDepth;
+    private int lostPushes;
+    private boolean direct;
 
     public DeferredModelView(ModelViewDeferral owner, Runnable beforeLoad) {
         this.owner = owner;
@@ -33,6 +35,8 @@ public final class DeferredModelView {
         this.depth = 0;
         this.loaded = false;
         this.lost = false;
+        this.lostPushes = 0;
+        this.direct = false;
         this.underflowed = false;
         this.owner.enter(this);
         this.active = true;
@@ -62,11 +66,19 @@ public final class DeferredModelView {
     }
 
     public boolean mirrors() {
-        return this.active && !this.lost;
+        return this.active && !this.direct;
     }
 
     public boolean tracks() {
         return this.mirrors() && this.owner.matrixMode() == GL11.GL_MODELVIEW;
+    }
+
+    private boolean inModelViewMode() {
+        return this.active && this.owner.matrixMode() == GL11.GL_MODELVIEW;
+    }
+
+    private boolean follows() {
+        return this.inModelViewMode() && !this.lost;
     }
 
     public boolean defers() {
@@ -82,19 +94,28 @@ public final class DeferredModelView {
     }
 
     public boolean pushMatrix() {
-        if (!this.tracks()) return false;
-        if (this.depth == STACK_SIZE - 1) return this.lose();
+        if (!this.inModelViewMode()) return false;
+        if (!this.lost && this.depth == STACK_SIZE - 1) this.lose();
+        if (this.lost) {
+            this.lostPushes++;
+            return false;
+        }
         this.matrices.pushMatrix();
         this.depth++;
         return !this.loaded;
     }
 
     public boolean popMatrix() {
-        if (!this.tracks()) return false;
+        if (!this.inModelViewMode()) return false;
+        if (this.lostPushes > 0) {
+            this.lostPushes--;
+            return false;
+        }
         if (this.depth == 0) {
             this.underflowed = true;
             return this.lose();
         }
+        this.lost = false;
         this.matrices.popMatrix();
         this.depth--;
         if (!this.loaded || this.depth >= this.loadDepth) return !this.loaded;
@@ -105,30 +126,30 @@ public final class DeferredModelView {
     }
 
     public boolean loadIdentity() {
-        return this.tracks() && this.lose();
+        return this.follows() && this.lose();
     }
 
     public boolean translate(float x, float y, float z) {
-        if (!this.tracks()) return false;
+        if (!this.follows()) return false;
         this.matrices.translate(x, y, z);
         return !this.loaded;
     }
 
     public boolean rotate(float angle, float x, float y, float z) {
-        if (!this.tracks()) return false;
+        if (!this.follows()) return false;
         float length = (float)Math.sqrt(x * x + y * y + z * z);
         if (length != 0.0F) this.matrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
         return !this.loaded;
     }
 
     public boolean scale(float x, float y, float z) {
-        if (!this.tracks()) return false;
+        if (!this.follows()) return false;
         this.matrices.scale(x, y, z);
         return !this.loaded;
     }
 
     public boolean multiply(FloatBuffer matrix) {
-        if (!this.tracks()) return false;
+        if (!this.follows()) return false;
         this.matrices.mul(this.multiplied.set(matrix));
         return !this.loaded;
     }
@@ -136,6 +157,7 @@ public final class DeferredModelView {
     private boolean lose() {
         this.load();
         this.lost = true;
+        this.direct = true;
         return false;
     }
 
