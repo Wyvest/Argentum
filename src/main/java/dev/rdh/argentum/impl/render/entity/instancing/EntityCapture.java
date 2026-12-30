@@ -253,6 +253,10 @@ public final class EntityCapture implements AutoCloseable {
         if (!this.modelActive) {
             return false;
         }
+        if (!this.view.mirrors()) {
+            this.itemInstanced = false;
+            return false;
+        }
         InstanceRenderPass previousPass = this.pass;
         InstanceGeometry geometry;
         if (item != null && color == -1) {

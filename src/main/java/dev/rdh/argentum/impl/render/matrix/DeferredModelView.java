@@ -22,7 +22,6 @@ public final class DeferredModelView {
     private int depth;
     private int loadDepth;
     private int lostPushes;
-    private boolean direct;
 
     public DeferredModelView(ModelViewDeferral owner, Runnable beforeLoad) {
         this.owner = owner;
@@ -36,7 +35,6 @@ public final class DeferredModelView {
         this.loaded = false;
         this.lost = false;
         this.lostPushes = 0;
-        this.direct = false;
         this.underflowed = false;
         this.owner.enter(this);
         this.active = true;
@@ -66,7 +64,7 @@ public final class DeferredModelView {
     }
 
     public boolean mirrors() {
-        return this.active && !this.direct;
+        return this.active && !this.lost;
     }
 
     public boolean tracks() {
@@ -75,10 +73,6 @@ public final class DeferredModelView {
 
     private boolean inModelViewMode() {
         return this.active && this.owner.matrixMode() == GL11.GL_MODELVIEW;
-    }
-
-    private boolean follows() {
-        return this.inModelViewMode() && !this.lost;
     }
 
     public boolean defers() {
@@ -126,30 +120,30 @@ public final class DeferredModelView {
     }
 
     public boolean loadIdentity() {
-        return this.follows() && this.lose();
+        return this.tracks() && this.lose();
     }
 
     public boolean translate(float x, float y, float z) {
-        if (!this.follows()) return false;
+        if (!this.tracks()) return false;
         this.matrices.translate(x, y, z);
         return !this.loaded;
     }
 
     public boolean rotate(float angle, float x, float y, float z) {
-        if (!this.follows()) return false;
+        if (!this.tracks()) return false;
         float length = (float)Math.sqrt(x * x + y * y + z * z);
         if (length != 0.0F) this.matrices.rotate((float)Math.toRadians(angle), x / length, y / length, z / length);
         return !this.loaded;
     }
 
     public boolean scale(float x, float y, float z) {
-        if (!this.follows()) return false;
+        if (!this.tracks()) return false;
         this.matrices.scale(x, y, z);
         return !this.loaded;
     }
 
     public boolean multiply(FloatBuffer matrix) {
-        if (!this.follows()) return false;
+        if (!this.tracks()) return false;
         this.matrices.mul(this.multiplied.set(matrix));
         return !this.loaded;
     }
@@ -157,7 +151,6 @@ public final class DeferredModelView {
     private boolean lose() {
         this.load();
         this.lost = true;
-        this.direct = true;
         return false;
     }
 
